@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Search Engine - HR & Operations</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a3a52;
+            --secondary: #d4af37;
+            --accent: #c77d44;
+            --bg-main: #faf8f4;
+            --bg-card: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #5a5a5a;
+            --border: #e0ddd5;
+            --shadow: rgba(26, 58, 82, 0.08);
+        }
+
+        body {
+            font-family: 'Crimson Pro', serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 4rem;
+            position: relative;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .search-section {
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 2.5rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--primary);
+            font-family: 'DM Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.85rem;
+        }
+
+        input[type="text"],
+        select {
+            padding: 0.9rem 1.2rem;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: 'Crimson Pro', serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.1);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        button {
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: 'DM Mono', monospace;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2a4a62;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(26, 58, 82, 0.3);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--secondary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fef2f2;
+            border: 2px solid #fca5a5;
+            color: #991b1b;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            font-weight: 500;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .results-count {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+            font-family: 'DM Mono', monospace;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+
+        .resume-card {
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .resume-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, var(--secondary), var(--accent));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .resume-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px var(--shadow);
+            border-color: var(--secondary);
+        }
+
+        .resume-card:hover::before {
+            opacity: 1;
+        }
+
+        .resume-header {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .resume-name {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.3rem;
+        }
+
+        .resume-submission-date {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            font-family: 'DM Mono', monospace;
+        }
+
+        .resume-field {
+            margin-bottom: 1rem;
+        }
+
+        .field-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-family: 'DM Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.3rem;
+        }
+
+        .field-value {
+            font-size: 1rem;
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            background: var(--secondary);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-family: 'DM Mono', monospace;
+        }
+
+        .resume-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.6rem 1.2rem;
+            background: var(--primary);
+            color: white;
+            text-decoration: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            font-family: 'DM Mono', monospace;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .resume-link:hover {
+            background: var(--accent);
+            transform: translateX(4px);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 5rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .empty-state-text {
+            font-size: 1.3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state-subtext {
+            font-size: 1rem;
+            opacity: 0.7;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .search-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Resume Search Engine</h1>
+            <p class="subtitle">HR & Operations | Staff Resume Database</p>
+        </header>
+
+        <div class="search-section">
+            <div class="search-grid">
+                <div class="input-group">
+                    <label for="searchSubmission">Submission</label>
+                    <input type="text" id="searchSubmission" placeholder="Search by submission...">
+                </div>
+
+                <div class="input-group">
+                    <label for="searchQualitative">Qualitative Research</label>
+                    <select id="searchQualitative">
+                        <option value="">All</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="searchFastTurnaround">Fast-Turnaround</label>
+                    <select id="searchFastTurnaround">
+                        <option value="">All</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="searchQuantitative">Quantitative Research</label>
+                    <select id="searchQuantitative">
+                        <option value="">All</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="searchReferredBy">Referred By</label>
+                    <input type="text" id="searchReferredBy" placeholder="Search by referral...">
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-primary" onclick="searchResumes()">Search Resumes</button>
+                <button class="btn-secondary" onclick="resetFilters()">Reset Filters</button>
+            </div>
+        </div>
+
+        <div id="resultsSection"></div>
+    </div>
+
+    <script>
+        // CONFIGURATION - READY TO USE
+        const AIRTABLE_TOKEN = 'patRvu95fInVXNNCS.4fe242b5484c4ccb0418601048457bffa45c32cfd28351a4538d8a3760d8ad02';
+        const BASE_ID = 'app6A4XOMNfxCQ220';
+        const TABLE_NAME = 'Resume submissions';
+
+        let allRecords = [];
+
+        async function fetchAllResumes() {
+            try {
+                const response = await fetch(
+                    `https://api.airtable.com/v0/${BASE_ID}/${encodeURIComponent(TABLE_NAME)}`,
+                    {
+                        headers: {
+                            'Authorization': `Bearer ${AIRTABLE_TOKEN}`
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    throw new Error(`Airtable API error: ${response.status}`);
+                }
+
+                const data = await response.json();
+                allRecords = data.records;
+                return allRecords;
+            } catch (error) {
+                console.error('Error fetching resumes:', error);
+                throw error;
+            }
+        }
+
+        async function searchResumes() {
+            const resultsSection = document.getElementById('resultsSection');
+            
+            // Show loading state
+            resultsSection.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Searching resumes...</p>
+                </div>
+            `;
+
+            try {
+                // Fetch all records if not already loaded
+                if (allRecords.length === 0) {
+                    await fetchAllResumes();
+                }
+
+                // Get filter values
+                const submissionFilter = document.getElementById('searchSubmission').value.toLowerCase();
+                const qualitativeFilter = document.getElementById('searchQualitative').value;
+                const fastTurnaroundFilter = document.getElementById('searchFastTurnaround').value;
+                const quantitativeFilter = document.getElementById('searchQuantitative').value;
+                const referredByFilter = document.getElementById('searchReferredBy').value.toLowerCase();
+
+                // Filter records
+                let filteredRecords = allRecords.filter(record => {
+                    const fields = record.fields;
+                    
+                    // Submission filter
+                    if (submissionFilter && !fields['Submission']?.toLowerCase().includes(submissionFilter)) {
+                        return false;
+                    }
+
+                    // Qualitative research filter
+                    if (qualitativeFilter) {
+                        const hasQualitative = fields['Experience with Qualitative Research'];
+                        if (qualitativeFilter === 'yes' && !hasQualitative) return false;
+                        if (qualitativeFilter === 'no' && hasQualitative) return false;
+                    }
+
+                    // Fast-turnaround filter
+                    if (fastTurnaroundFilter) {
+                        const hasFastTurnaround = fields['Experience with Fast-Turnaround Research'];
+                        if (fastTurnaroundFilter === 'yes' && !hasFastTurnaround) return false;
+                        if (fastTurnaroundFilter === 'no' && hasFastTurnaround) return false;
+                    }
+
+                    // Quantitative research filter
+                    if (quantitativeFilter) {
+                        const hasQuantitative = fields['Experience with Quantitative Research'];
+                        if (quantitativeFilter === 'yes' && !hasQuantitative) return false;
+                        if (quantitativeFilter === 'no' && hasQuantitative) return false;
+                    }
+
+                    // Referred by filter
+                    if (referredByFilter && !fields['Referred by']?.toLowerCase().includes(referredByFilter)) {
+                        return false;
+                    }
+
+                    return true;
+                });
+
+                displayResults(filteredRecords);
+
+            } catch (error) {
+                resultsSection.innerHTML = `
+                    <div class="error">
+                        <strong>Error:</strong> ${error.message}
+                        <br><br>
+                        Please check your Airtable configuration and try again.
+                    </div>
+                `;
+            }
+        }
+
+        function displayResults(records) {
+            const resultsSection = document.getElementById('resultsSection');
+
+            if (records.length === 0) {
+                resultsSection.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <div class="empty-state-text">No resumes found</div>
+                        <div class="empty-state-subtext">Try adjusting your search filters</div>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = `
+                <div class="results-header">
+                    <div class="results-count">${records.length} Resume${records.length !== 1 ? 's' : ''} Found</div>
+                </div>
+                <div class="results-grid">
+            `;
+
+            records.forEach(record => {
+                const fields = record.fields;
+                const experiences = [];
+                
+                if (fields['Experience with Qualitative Research']) experiences.push('Qualitative');
+                if (fields['Experience with Quantitative Research']) experiences.push('Quantitative');
+                if (fields['Experience with Fast-Turnaround Research']) experiences.push('Fast-Turnaround');
+
+                html += `
+                    <div class="resume-card">
+                        <div class="resume-header">
+                            <div class="resume-name">${fields['Submission'] || 'No Name Provided'}</div>
+                            ${fields['Referred by'] ? `<div class="resume-submission-date">Referred by: ${fields['Referred by']}</div>` : ''}
+                        </div>
+
+                        ${experiences.length > 0 ? `
+                            <div class="resume-field">
+                                <div class="field-label">Research Experience</div>
+                                <div class="field-value">
+                                    ${experiences.map(exp => `<span class="badge">${exp}</span>`).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        ${fields['Resume/CV'] && fields['Resume/CV'][0] ? `
+                            <a href="${fields['Resume/CV'][0].url}" target="_blank" class="resume-link">
+                                📄 View Resume/CV
+                            </a>
+                        ` : '<div style="margin-top: 1rem; color: var(--text-secondary); font-style: italic;">No resume attached</div>'}
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            resultsSection.innerHTML = html;
+        }
+
+        function resetFilters() {
+            document.getElementById('searchSubmission').value = '';
+            document.getElementById('searchQualitative').value = '';
+            document.getElementById('searchFastTurnaround').value = '';
+            document.getElementById('searchQuantitative').value = '';
+            document.getElementById('searchReferredBy').value = '';
+            document.getElementById('resultsSection').innerHTML = '';
+        }
+
+        // Load all resumes on page load for faster searching
+        window.addEventListener('DOMContentLoaded', async () => {
+            try {
+                await fetchAllResumes();
+                console.log(`Loaded ${allRecords.length} resumes`);
+            } catch (error) {
+                console.error('Failed to preload resumes:', error);
+            }
+        });
+    </script>
+</body>
+</html>
